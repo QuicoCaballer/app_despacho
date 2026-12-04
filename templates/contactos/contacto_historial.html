@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block titulo %}Historial de {{ contacto }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'contactos:lista' %}">← Volver a contactos</a></p>
+<h1>Historial de {{ contacto }}</h1>
+<p>{{ contacto.get_tipo_display }}{% if contacto.email %} · {{ contacto.email }}{% endif %}{% if contacto.telefono %} · {{ contacto.telefono }}{% endif %}</p>
+
+<h2>Añadir acción</h2>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Añadir al historial</button>
+</form>
+
+<h2>Acciones</h2>
+{% if acciones %}
+<table>
+  <thead><tr><th>Fecha</th><th>Acción</th><th>Detalle</th><th>Usuario</th></tr></thead>
+  <tbody>
+  {% for a in acciones %}
+    <tr>
+      <td>{{ a.fecha|date:"d/m/Y H:i" }}</td>
+      <td>{{ a.get_tipo_display }}</td>
+      <td>{{ a.descripcion|linebreaksbr }}</td>
+      <td>{{ a.usuario.username|default:"—" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>Todavía no hay acciones registradas para este contacto.</p>
+{% endif %}
+{% endblock %}

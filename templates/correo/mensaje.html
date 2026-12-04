@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titulo %}{{ m.asunto }}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'correo:bandeja' %}">← Volver a la bandeja</a></p>
+<h1>{{ m.asunto }}</h1>
+
+<div class="tarjeta">
+  <p><strong>De:</strong> {{ m.remitente }}<br>
+  <strong>Para:</strong> {{ m.para }}{% if m.cc %}<br><strong>Cc:</strong> {{ m.cc }}{% endif %}<br>
+  <strong>Fecha:</strong> {{ m.fecha|date:"d/m/Y H:i" }}</p>
+  <hr>
+  <pre class="cuerpo">{{ m.cuerpo|default:"(sin texto)" }}</pre>
+  {% if m.adjuntos %}
+  <hr>
+  <p class="suave">Adjuntos (no se pueden descargar desde aquí): {{ m.adjuntos|join:", " }}</p>
+  {% endif %}
+</div>
+
+<div class="tarjeta">
+  <h2>Contacto</h2>
+  {% if vinculos %}
+  <p>Vinculado a:
+    {% for v in vinculos %}<a class="etiqueta" href="{% url 'contactos:historial' v.contacto.pk %}">{{ v.contacto }}</a> {% endfor %}
+  </p>
+  {% endif %}
+  {% if sugeridos %}
+  <p class="suave">Coincide por email con: {% for c in sugeridos %}{{ c }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% endif %}
+  <form method="post" action="{% url 'correo:vincular' m.id %}" class="barra">
+    {% csrf_token %}
+    {{ form_vincular.contacto }}
+    <button type="submit">Vincular a este contacto</button>
+  </form>
+</div>
+
+<div class="tarjeta">
+  <h2>Responder</h2>
+  <form method="post" action="{% url 'correo:responder' m.id %}">
+    {% csrf_token %}
+    {{ form_responder.cuerpo }}
+    <p><button type="submit">Enviar respuesta</button></p>
+  </form>
+</div>
+{% endblock %}

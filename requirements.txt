@@ -5,3 +5,7 @@ psycopg==3.3.6
 psycopg-binary==3.3.6
 sqlparse==0.6.0
 typing_extensions==4.16.0
+cryptography==51.0.0
+google-api-python-client==2.203.0
+google-auth-httplib2==0.4.4
+google-auth-oauthlib==1.5.0

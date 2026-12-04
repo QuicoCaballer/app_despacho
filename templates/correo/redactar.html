@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block titulo %}Redactar{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'correo:bandeja' %}">← Volver a la bandeja</a></p>
+<h1>Redactar correo</h1>
+<p class="suave">Se envía desde {{ cuenta.email }}.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Enviar</button>
+  <a class="btn btn-gris" href="{% url 'correo:bandeja' %}">Cancelar</a>
+</form>
+{% endblock %}

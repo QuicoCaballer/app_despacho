@@ -41,7 +41,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'contactos'
+    'contactos',
+    'correo'
 ]
 
 MIDDLEWARE = [
@@ -136,5 +137,5 @@ MAILERS = {
 }
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "contactos:lista"
+LOGIN_REDIRECT_URL = "contactos:historial_general"
 LOGOUT_REDIRECT_URL = "login"

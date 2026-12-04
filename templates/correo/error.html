@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Error de Gmail{% endblock %}
+{% block contenido %}
+<h1>Gmail ha devuelto un error</h1>
+<div class="tarjeta">
+  <p>Código: <strong>{{ estado }}</strong></p>
+  <p>{{ motivo }}</p>
+  <p class="suave">Causas habituales: la API de Gmail no está activada en el proyecto de Google Cloud, se ha superado una cuota o falta algún permiso. Mira <code>correo/CONFIGURAR_GMAIL.md</code>.</p>
+  <p><a class="btn btn-gris" href="{% url 'correo:conectar' %}">Cuenta de Gmail</a></p>
+</div>
+{% endblock %}

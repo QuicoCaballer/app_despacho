@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Cuenta de Gmail{% endblock %}
+{% block contenido %}
+<h1>Cuenta de Gmail</h1>
+
+{% if faltan %}
+<div class="tarjeta">
+  <p><strong>Falta configurar la conexión con Google.</strong> Añade estas variables al archivo <code>.env</code> y reinicia el servidor:</p>
+  <ul>{% for v in faltan %}<li><code>{{ v }}</code></li>{% endfor %}</ul>
+  <p class="suave">Los pasos están en <code>correo/CONFIGURAR_GMAIL.md</code>.</p>
+</div>
+{% endif %}
+
+{% if cuenta %}
+<div class="tarjeta">
+  <p>Conectada: <strong>{{ cuenta.email }}</strong> <span class="suave">(desde el {{ cuenta.conectada_en|date:"d/m/Y" }})</span></p>
+  <form method="post" action="{% url 'correo:desconectar' %}">
+    {% csrf_token %}
+    <a class="btn" href="{% url 'correo:bandeja' %}">Ir a la bandeja</a>
+    <button type="submit" class="btn-rojo">Desconectar</button>
+  </form>
+</div>
+{% else %}
+<div class="tarjeta">
+  <p>Conecta tu Gmail para leer y enviar correos desde aquí. Google te pedirá permiso para:</p>
+  <ul>
+    <li>Leer tus correos.</li>
+    <li>Enviar correos en tu nombre.</li>
+  </ul>
+  <p class="suave">No se puede borrar ni modificar nada de tu buzón. Puedes retirar el permiso cuando quieras, desde aquí o desde tu cuenta de Google.</p>
+  <form method="post" action="{% url 'correo:iniciar_oauth' %}">
+    {% csrf_token %}
+    <button type="submit" {% if faltan %}disabled{% endif %}>Conectar con Google</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

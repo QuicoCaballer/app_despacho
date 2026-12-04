@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block titulo %}Correo{% endblock %}
+{% block contenido %}
+<h1>Bandeja de entrada <span class="suave">{{ cuenta.email }}</span></h1>
+
+<form method="get" class="barra">
+  <input type="search" name="q" value="{{ q }}" size="36" placeholder="Buscar (admite from:, subject:…)">
+  <button type="submit">Buscar</button>
+  <a class="btn btn-gris" href="{% url 'correo:bandeja' %}">Limpiar</a>
+  <a class="btn" href="{% url 'correo:redactar' %}">Redactar</a>
+  <a class="btn btn-gris" href="{% url 'correo:conectar' %}">Cuenta</a>
+</form>
+
+{% if mensajes %}
+<table>
+  <thead><tr><th>De</th><th>Asunto</th><th>Contacto</th><th>Fecha</th></tr></thead>
+  <tbody>
+  {% for m in mensajes %}
+    <tr {% if m.no_leido %}class="no-leido"{% endif %}>
+      <td>{{ m.remitente }}</td>
+      <td>
+        <a href="{% url 'correo:mensaje' m.id %}">{{ m.asunto }}</a>
+        <div class="suave">{{ m.extracto }}</div>
+      </td>
+      <td>{% for c in m.contactos %}<a class="etiqueta" href="{% url 'contactos:historial' c.pk %}">{{ c }}</a> {% endfor %}</td>
+      <td>{{ m.fecha|date:"d/m/Y H:i" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if siguiente %}
+<p><a href="?page_token={{ siguiente|urlencode }}&q={{ q|urlencode }}">Siguiente →</a></p>
+{% endif %}
+{% else %}
+<p>No hay correos que mostrar.</p>
+{% endif %}
+{% endblock %}

@@ -27,6 +27,7 @@
       <td>{{ c.email }}</td>
       <td>{{ c.telefono }}</td>
       <td>
+        <a href="{% url 'contactos:historial' c.pk %}">Historial</a> ·
         <a href="{% url 'contactos:editar' c.pk %}">Editar</a> ·
         <a href="{% url 'contactos:borrar' c.pk %}">Borrar</a>
       </td>
