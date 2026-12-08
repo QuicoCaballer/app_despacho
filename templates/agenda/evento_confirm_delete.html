@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titulo %}Borrar evento{% endblock %}
+{% block contenido %}
+<h1>Borrar evento</h1>
+<p>¿Seguro que quieres borrar «{{ object.titulo }}» del {{ object.fecha|date:"d/m/Y" }}?</p>
+<form method="post">
+  {% csrf_token %}
+  <button type="submit" class="btn-rojo">Sí, borrar</button>
+  <a class="btn btn-gris" href="{% url 'agenda:editar' object.pk %}">Cancelar</a>
+</form>
+{% endblock %}

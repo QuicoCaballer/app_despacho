@@ -34,6 +34,29 @@
     .no-leido td { font-weight: 700; }
     .suave { color: #5b6b6f; font-weight: 400; font-size: .9em; }
     .etiqueta { display: inline-block; background: #e3e7e3; border-radius: 10px; padding: 1px 8px; font-size: .85em; font-weight: 500; }
+    .cal-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cal-nav h2 { margin: 0 12px; text-transform: capitalize; min-width: 170px; text-align: center; }
+    .cal-scroll { overflow-x: auto; }
+    .cal { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 1px; background: #dde1dd; border: 1px solid #dde1dd; min-width: 770px; }
+    .cal .cab { background: #e9eee9; padding: 6px 8px; font-weight: 600; font-size: .85em; }
+    .cal .dia { background: #fff; min-height: 96px; padding: 4px 6px; }
+    .cal .dia.fuera { background: #f4f5f4; color: #8a9699; }
+    .cal .dia.hoy { background: #eaf4f1; box-shadow: inset 0 0 0 2px #0f5c5c; }
+    .cal .num { font-size: .85em; font-weight: 600; margin-bottom: 2px; }
+    .cal .num a { color: inherit; text-decoration: none; }
+    .cal .num a:hover { text-decoration: underline; }
+    .ev { display: block; font-size: .8em; padding: 2px 5px; margin-bottom: 2px; border-radius: 4px; color: #1d2b2f; text-decoration: none; border-left: 3px solid; background: #eef1ee; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ev-reunion { border-color: #0f5c5c; background: #dcefeb; }
+    .ev-llamada { border-color: #2d6cdf; background: #e0e9fa; }
+    .ev-plazo { border-color: #c0392b; background: #f8dfdb; }
+    .ev-vista { border-color: #7d3cb5; background: #ebe0f5; }
+    .ev-otro { border-color: #7a8588; }
+    .ev.solo-yo { border-style: dashed; }
+    .ev.hecho { text-decoration: line-through; opacity: .55; }
+    .vencido { color: #a32a2a; font-weight: 600; }
+    .fila-ev { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #eef1ee; }
+    .fila-ev form { margin-left: auto; }
+    .btn-mini { padding: 3px 10px; font-size: .85em; }
   </style>
 </head>
 <body>
@@ -45,6 +68,7 @@
         {% with actual=request.resolver_match.url_name ns=request.resolver_match.namespace %}
         <a href="{% url 'contactos:historial_general' %}" {% if ns == 'contactos' and actual == 'historial_general' %}class="activa"{% endif %}>Historial</a>
         <a href="{% url 'contactos:lista' %}" {% if ns == 'contactos' and actual != 'historial_general' %}class="activa"{% endif %}>Contactos</a>
+        <a href="{% url 'agenda:mes' %}" {% if ns == 'agenda' %}class="activa"{% endif %}>Agenda</a>
         <a href="{% url 'correo:bandeja' %}" {% if ns == 'correo' %}class="activa"{% endif %}>Correo</a>
         {% endwith %}
       </nav>

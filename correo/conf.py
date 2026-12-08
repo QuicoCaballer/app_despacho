@@ -3,11 +3,14 @@ import os
 
 from django.urls import reverse
 
-# Mínimo necesario: leer correos y enviarlos. No se puede borrar ni modificar nada.
-SCOPES = [
+# Gmail (obligatorios): leer correos y enviarlos. No se puede borrar ni modificar nada.
+SCOPES_GMAIL = [
     "https://www.googleapis.com/auth/gmail.readonly",
     "https://www.googleapis.com/auth/gmail.send",
 ]
+# Google Calendar (opcional): ver y editar eventos del calendario.
+SCOPE_CALENDAR = "https://www.googleapis.com/auth/calendar.events"
+SCOPES = SCOPES_GMAIL + [SCOPE_CALENDAR]
 
 VARIABLES = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GMAIL_ENCRYPTION_KEY")
 

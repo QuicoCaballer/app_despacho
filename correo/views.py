@@ -1,14 +1,19 @@
 from functools import wraps
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from googleapiclient.errors import HttpError
 
+from agenda import sync as sync_agenda
+from agenda.fechas import detectar_fechas
+from agenda.models import Evento
 from contactos.models import Accion, Contacto
 
 from . import conf, gmail, oauth
@@ -86,6 +91,33 @@ def _registrar_vinculo(usuario, cuenta, contacto, datos):
     return creado
 
 
+def _fechas_detectadas(msg, contacto):
+    """Fechas que aparecen en el correo, cada una con el enlace para añadirla a
+    la agenda (el formulario sale ya rellenado y se confirma a mano)."""
+    referencia = timezone.localtime(msg["fecha"]).date()
+    hoy = timezone.localdate()
+    texto = f"{msg['asunto']}\n{msg['cuerpo']}"
+    resultado = []
+    for c in detectar_fechas(texto, referencia):
+        if c.fecha < hoy:
+            continue
+        datos = {
+            "fecha": c.fecha.isoformat(),
+            "tipo": c.tipo,
+            "titulo": msg["asunto"][:200],
+            "correo_id": msg["id"],
+            "correo_asunto": msg["asunto"][:300],
+        }
+        if c.hora:
+            datos["hora"] = c.hora.strftime("%H:%M")
+        if contacto:
+            datos["contacto"] = contacto.pk
+        resultado.append(
+            {"candidato": c, "url": f"{reverse('agenda:crear')}?{urlencode(datos)}"}
+        )
+    return resultado
+
+
 def _contactos_sugeridos(cuenta, msg):
     correos = set(gmail.direcciones(msg["remitente"]) + gmail.direcciones(msg["para"]))
     correos.discard(cuenta.email.lower())
@@ -142,10 +174,10 @@ def oauth_callback(request):
     except Exception:
         messages.error(request, "Google rechazó el código. Inténtalo de nuevo.")
         return redirect("correo:conectar")
-    if not set(conf.SCOPES) <= set(concedidos):
+    if not set(conf.SCOPES_GMAIL) <= set(concedidos):
         messages.error(
             request,
-            "Hay que aceptar todos los permisos (leer y enviar correo). Inténtalo de nuevo.",
+            "Hay que aceptar al menos los permisos de leer y enviar correo. Inténtalo de nuevo.",
         )
         return redirect("correo:conectar")
     if not creds.refresh_token:
@@ -169,13 +201,23 @@ def oauth_callback(request):
     )
     cuenta.email = email
     cuenta.conectada_en = timezone.now()
+    cuenta.permisos = " ".join(sorted(concedidos))
+    cuenta.calendario_activo = cuenta.tiene_calendario
+    cuenta.calendario_error = ""
     try:
         cuenta.guardar_credenciales(creds)
     except ConfiguracionIncompleta as e:
         messages.error(request, str(e))
         return redirect("correo:conectar")
     cuenta.save()
-    messages.success(request, f"Gmail conectado: {email}")
+    if cuenta.tiene_calendario:
+        messages.success(request, f"Gmail y Google Calendar conectados: {email}")
+    else:
+        messages.warning(
+            request,
+            f"Gmail conectado ({email}), pero sin permiso de calendario: la agenda no se "
+            "sincronizará con Google Calendar. Puedes volver a conectar para activarlo.",
+        )
     return redirect("correo:bandeja")
 
 
@@ -184,12 +226,36 @@ def oauth_callback(request):
 def desconectar(request):
     cuenta = CuentaGmail.objects.filter(usuario=request.user).first()
     if cuenta:
+        sync_agenda.al_desconectar(request.user)
         try:
             oauth.revocar(cuenta.cargar_credenciales())
         except (ValueError, ConfiguracionIncompleta):
             pass
         cuenta.delete()
         messages.success(request, "Gmail desconectado.")
+    return redirect("correo:conectar")
+
+
+@login_required
+@require_POST
+def calendario_alternar(request):
+    cuenta = CuentaGmail.objects.filter(usuario=request.user).first()
+    if cuenta is None:
+        return redirect("correo:conectar")
+    if not cuenta.tiene_calendario:
+        messages.error(
+            request,
+            "Falta el permiso de Google Calendar. Vuelve a conectar con Google y acéptalo.",
+        )
+    else:
+        cuenta.calendario_activo = not cuenta.calendario_activo
+        cuenta.save(update_fields=["calendario_activo"])
+        messages.success(
+            request,
+            "Sincronización con Google Calendar activada."
+            if cuenta.calendario_activo
+            else "Sincronización con Google Calendar desactivada.",
+        )
     return redirect("correo:conectar")
 
 
@@ -222,6 +288,7 @@ def mensaje(request, cuenta, msg_id):
     ).select_related("contacto")
     ya = [v.contacto_id for v in vinculos]
     sugeridos = _contactos_sugeridos(cuenta, msg).exclude(pk__in=ya)
+    contacto_agenda = (vinculos[0].contacto if vinculos else None) or sugeridos.first()
     return render(
         request,
         "correo/mensaje.html",
@@ -234,6 +301,8 @@ def mensaje(request, cuenta, msg_id):
                 initial={"contacto": sugeridos.first().pk if sugeridos.exists() else None}
             ),
             "form_responder": ResponderForm(),
+            "fechas": _fechas_detectadas(msg, contacto_agenda),
+            "eventos": Evento.objects.filter(correo_id=msg_id, usuario=request.user),
         },
     )
 

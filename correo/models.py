@@ -20,6 +20,11 @@ class CuentaGmail(models.Model):
     email = models.EmailField()
     credenciales = models.TextField(editable=False)  # JSON cifrado con Fernet
     conectada_en = models.DateTimeField(default=timezone.now)
+    permisos = models.TextField(blank=True, editable=False)  # permisos concedidos por Google
+    calendario_activo = models.BooleanField(default=False)
+    calendario_ultimo_intento = models.DateTimeField(null=True, blank=True)
+    calendario_sincronizado_en = models.DateTimeField(null=True, blank=True)
+    calendario_error = models.CharField(max_length=300, blank=True)
 
     class Meta:
         verbose_name = "cuenta de Gmail"
@@ -27,6 +32,10 @@ class CuentaGmail(models.Model):
 
     def __str__(self):
         return f"{self.email} ({self.usuario})"
+
+    @property
+    def tiene_calendario(self):
+        return conf.SCOPE_CALENDAR in self.permisos.split()
 
     def guardar_credenciales(self, creds):
         self.credenciales = cifrar(creds.to_json())

@@ -22,7 +22,8 @@ class MensajeNoEncontrado(Exception):
 
 # --------------------------------------------------------------- conexión
 
-def servicio(cuenta):
+def credenciales(cuenta):
+    """Credenciales vivas de la cuenta (renueva el token si hace falta)."""
     try:
         creds = cuenta.cargar_credenciales()
     except ValueError as e:
@@ -34,7 +35,11 @@ def servicio(cuenta):
             raise CuentaDesconectada from e
         cuenta.guardar_credenciales(creds)
         cuenta.save(update_fields=["credenciales"])
-    return build("gmail", "v1", credentials=creds, cache_discovery=False)
+    return creds
+
+
+def servicio(cuenta):
+    return build("gmail", "v1", credentials=credenciales(cuenta), cache_discovery=False)
 
 
 def perfil_email(creds):

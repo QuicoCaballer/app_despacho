@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block titulo %}{% if object %}Editar evento{% else %}Nuevo evento{% endif %}{% endblock %}
+{% block contenido %}
+<p><a href="{% url 'agenda:mes' %}">← Volver a la agenda</a></p>
+<h1>{% if object %}Editar evento{% else %}Nuevo evento{% endif %}</h1>
+
+{% if form.correo_asunto.value %}
+<p class="suave">Creado a partir del correo «{{ form.correo_asunto.value }}»{% if object and object.correo_id and object.usuario == request.user %} · <a href="{% url 'correo:mensaje' object.correo_id %}">abrir correo</a>{% endif %}</p>
+{% endif %}
+
+{% if object.google_id %}
+<p class="suave">Sincronizado con Google Calendar{% if object.origen == 'google' %} (importado de tu calendario){% endif %}.{% if object.no_enviar %} Los cambios que hagas aquí no se envían a Google (evento periódico o ajeno).{% endif %}</p>
+{% endif %}
+
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Guardar</button>
+  <a class="btn btn-gris" href="{% url 'agenda:mes' %}">Cancelar</a>
+  {% if object %}
+  <a class="btn btn-rojo" style="float:right" href="{% url 'agenda:borrar' object.pk %}">Borrar</a>
+  {% endif %}
+</form>
+{% endblock %}

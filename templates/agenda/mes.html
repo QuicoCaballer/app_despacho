@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block titulo %}Agenda{% endblock %}
+{% block contenido %}
+<h1>Agenda</h1>
+
+<div class="cal-nav">
+  <a class="btn btn-gris" href="?mes={{ anterior }}">←</a>
+  <h2>{{ titulo_mes }}</h2>
+  <a class="btn btn-gris" href="?mes={{ siguiente }}">→</a>
+  {% if not es_mes_actual %}<a class="btn btn-gris" href="{% url 'agenda:mes' %}">Hoy</a>{% endif %}
+  <a class="btn" style="margin-left:auto" href="{% url 'agenda:crear' %}">+ Nuevo evento</a>
+</div>
+
+<p class="suave">
+  {% if estado_google == 'activo' %}
+  Google Calendar: {% if cuenta_google.calendario_sincronizado_en %}sincronizado el {{ cuenta_google.calendario_sincronizado_en|date:"d/m H:i" }}{% else %}pendiente de sincronizar{% endif %}
+  <form method="post" action="{% url 'agenda:sincronizar' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-mini btn-gris" type="submit">Sincronizar ahora</button></form>
+  {% elif estado_google == 'desactivado' %}
+  Google Calendar está desactivado · <a href="{% url 'correo:conectar' %}">Activar</a>
+  {% elif estado_google == 'sin_permiso' %}
+  Tu conexión con Google no incluye el calendario · <a href="{% url 'correo:conectar' %}">Volver a conectar</a>
+  {% else %}
+  <a href="{% url 'correo:conectar' %}">Conecta tu cuenta de Google</a> para sincronizar la agenda con Google Calendar.
+  {% endif %}
+</p>
+
+<div class="cal-scroll">
+  <div class="cal">
+    <div class="cab">Lun</div><div class="cab">Mar</div><div class="cab">Mié</div><div class="cab">Jue</div>
+    <div class="cab">Vie</div><div class="cab">Sáb</div><div class="cab">Dom</div>
+    {% for semana in semanas %}{% for d in semana %}
+    <div class="dia{% if not d.en_mes %} fuera{% endif %}{% if d.es_hoy %} hoy{% endif %}">
+      <div class="num"><a href="{% url 'agenda:crear' %}?fecha={{ d.fecha|date:'Y-m-d' }}" title="Añadir evento este día">{{ d.fecha.day }}</a></div>
+      {% for e in d.eventos %}
+      <a class="ev ev-{{ e.tipo }}{% if e.completado %} hecho{% endif %}{% if e.privado %} solo-yo{% endif %}" href="{% url 'agenda:editar' e.pk %}" title="{{ e.get_tipo_display }}{% if e.contacto %} · {{ e.contacto }}{% endif %}{% if e.privado %} · Privado{% endif %}">{% if e.hora %}{{ e.hora|time:"H:i" }} {% endif %}{{ e.titulo }}</a>
+      {% endfor %}
+    </div>
+    {% endfor %}{% endfor %}
+  </div>
+</div>
+
+<p class="suave">
+  <span class="etiqueta ev-reunion">Reunión</span>
+  <span class="etiqueta ev-llamada">Llamada</span>
+  <span class="etiqueta ev-plazo">Plazo</span>
+  <span class="etiqueta ev-vista">Vista</span>
+  <span class="etiqueta ev-otro">Otro</span>
+</p>
+
+{% if vencidos %}
+<div class="tarjeta">
+  <h2 class="vencido">Plazos vencidos sin completar</h2>
+  {% for e in vencidos %}
+  <div class="fila-ev">
+    <span class="vencido">{{ e.fecha|date:"d/m/Y" }}</span>
+    <a href="{% url 'agenda:editar' e.pk %}">{{ e.titulo }}</a>
+    {% if e.contacto %}<a class="etiqueta" href="{% url 'contactos:historial' e.contacto.pk %}">{{ e.contacto }}</a>{% endif %}
+    <form method="post" action="{% url 'agenda:hecho' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-mini" type="submit">Hecho</button></form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="tarjeta">
+  <h2>Próximos eventos</h2>
+  {% for e in proximos %}
+  <div class="fila-ev">
+    <span {% if e.fecha == hoy %}class="vencido"{% endif %}>{{ e.fecha|date:"D d/m" }}{% if e.hora %} · {{ e.hora|time:"H:i" }}{% endif %}</span>
+    <span class="etiqueta ev-{{ e.tipo }}">{{ e.get_tipo_display }}</span>
+    <a href="{% url 'agenda:editar' e.pk %}">{{ e.titulo }}</a>
+    {% if e.privado %}<span class="etiqueta">Privado</span>{% endif %}
+    {% if e.contacto %}<a class="etiqueta" href="{% url 'contactos:historial' e.contacto.pk %}">{{ e.contacto }}</a>{% endif %}
+    <form method="post" action="{% url 'agenda:hecho' e.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-mini btn-gris" type="submit">Hecho</button></form>
+  </div>
+  {% empty %}
+  <p>No hay eventos próximos.</p>
+  {% endfor %}
+</div>
+{% endblock %}

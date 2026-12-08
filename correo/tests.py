@@ -361,3 +361,116 @@ class CorreoTests(VistasBase):
             r = self.client.get(reverse("correo:bandeja"))
         self.assertContains(r, 'class="activa">Correo')
         self.assertNotContains(r, 'class="activa">Contactos')
+
+
+class FechasEnCorreoTests(VistasBase):
+    def mensaje(self, **kw):
+        return msg(fecha=datetime(2026, 12, 4, 9, 0, tzinfo=timezone.utc), **kw)
+
+    def ver(self, m, hoy=datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)):
+        with mock.patch.object(gmail, "obtener_mensaje", return_value=m), \
+             mock.patch("django.utils.timezone.now", return_value=hoy):
+            return self.client.get(reverse("correo:mensaje", args=[m["id"]]))
+
+    def test_detecta_fechas_y_enlaza_con_la_agenda_rellenada(self):
+        r = self.ver(self.mensaje(cuerpo="Podemos vernos el 15 de diciembre a las 10:30 en el despacho."))
+        self.assertEqual(len(r.context["fechas"]), 1)
+        url = urlparse(r.context["fechas"][0]["url"])
+        self.assertEqual(url.path, reverse("agenda:crear"))
+        q = {k: v[0] for k, v in parse_qs(url.query).items()}
+        self.assertEqual(q["fecha"], "2026-12-15")
+        self.assertEqual(q["hora"], "10:30")
+        self.assertEqual(q["titulo"], "Consulta")
+        self.assertEqual(q["correo_id"], "m1")
+        self.assertEqual(q["contacto"], str(self.ana.pk))  # sugerido por el email del remitente
+        self.assertContains(r, "Añadir a la agenda")
+
+    def test_relativas_se_cuentan_desde_el_dia_del_correo_no_desde_hoy(self):
+        # Correo del viernes 4/12: "el lunes" = 7/12. Hoy es 6/12, y el 7 sigue siendo futuro.
+        r = self.ver(self.mensaje(cuerpo="Nos vemos el lunes a las 9"), hoy=datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc))
+        self.assertEqual(r.context["fechas"][0]["candidato"].fecha.isoformat(), "2026-12-07")
+
+    def test_fechas_ya_pasadas_no_se_ofrecen(self):
+        r = self.ver(self.mensaje(cuerpo="Nos vemos el 15 de diciembre"), hoy=datetime(2026, 12, 16, 12, 0, tzinfo=timezone.utc))
+        self.assertEqual(r.context["fechas"], [])
+        self.assertNotContains(r, "Añadir a la agenda")
+
+    def test_sin_fechas_no_hay_tarjeta(self):
+        r = self.ver(self.mensaje(cuerpo="Gracias por todo."))
+        self.assertNotContains(r, "<h2>Agenda</h2>")
+
+    def test_eventos_ya_creados_desde_este_correo_aparecen(self):
+        from agenda.models import Evento
+        Evento.objects.create(titulo="Reunión con Ana", fecha=datetime(2026, 12, 15).date(),
+                              correo_id="m1", usuario=self.user)
+        Evento.objects.create(titulo="De otro usuario", fecha=datetime(2026, 12, 16).date(),
+                              correo_id="m1", usuario=self.otro)
+        r = self.ver(self.mensaje(cuerpo="Gracias."))
+        self.assertContains(r, "Reunión con Ana")
+        self.assertNotContains(r, "De otro usuario")
+
+    def test_el_enlace_de_la_agenda_solo_lo_ve_quien_lo_creo(self):
+        from agenda.models import Evento
+        e = Evento.objects.create(titulo="X", fecha=datetime(2026, 12, 15).date(),
+                                  correo_id="m1", correo_asunto="Consulta", usuario=self.otro)
+        r = self.client.get(reverse("agenda:editar", args=[e.pk]))
+        self.assertNotContains(r, "abrir correo")
+        e.usuario = self.user
+        e.save()
+        r = self.client.get(reverse("agenda:editar", args=[e.pk]))
+        self.assertContains(r, "abrir correo")
+
+
+class CalendarioEnCuentaTests(VistasBase):
+    def _callback(self, scopes):
+        s = self.client.session
+        s["gmail_oauth"] = {"state": "S", "verifier": "v"}
+        s.save()
+        self.cuenta.delete()
+        creds = Credentials(token="t", refresh_token="r", client_id="c", client_secret="s",
+                            token_uri="https://oauth2.googleapis.com/token")
+        with mock.patch("correo.views.oauth.canjear", return_value=(creds, set(scopes))), \
+             mock.patch.object(gmail, "perfil_email", return_value="nuevo@gmail.com"), \
+             mock.patch.object(gmail, "listar_bandeja", return_value=([], None)):
+            return self.client.get(reverse("correo:oauth_callback"), {"state": "S", "code": "c"}, follow=True)
+
+    def test_se_pide_el_permiso_de_calendario(self):
+        r = self.client.post(reverse("correo:iniciar_oauth"))
+        scopes = set(parse_qs(urlparse(r["Location"]).query)["scope"][0].split())
+        self.assertIn(conf.SCOPE_CALENDAR, scopes)
+
+    def test_conexion_con_calendario_activa_la_sincronizacion(self):
+        r = self._callback(conf.SCOPES)
+        c = CuentaGmail.objects.get()
+        self.assertTrue(c.tiene_calendario)
+        self.assertTrue(c.calendario_activo)
+        self.assertTrue(any("Google Calendar conectados" in str(m) for m in r.context["messages"]))
+
+    def test_conexion_sin_calendario_sigue_valiendo_para_el_correo(self):
+        r = self._callback(conf.SCOPES_GMAIL)
+        c = CuentaGmail.objects.get()
+        self.assertFalse(c.tiene_calendario)
+        self.assertFalse(c.calendario_activo)
+        self.assertTrue(any("sin permiso de calendario" in str(m) for m in r.context["messages"]))
+
+    def test_activar_y_desactivar_la_sincronizacion(self):
+        CuentaGmail.objects.update(permisos=" ".join(conf.SCOPES), calendario_activo=False)
+        self.client.post(reverse("correo:calendario_alternar"))
+        self.assertTrue(CuentaGmail.objects.get().calendario_activo)
+        self.client.post(reverse("correo:calendario_alternar"))
+        self.assertFalse(CuentaGmail.objects.get().calendario_activo)
+        self.assertEqual(self.client.get(reverse("correo:calendario_alternar")).status_code, 405)
+
+    def test_no_se_puede_activar_sin_el_permiso(self):
+        CuentaGmail.objects.update(permisos=" ".join(conf.SCOPES_GMAIL), calendario_activo=False)
+        r = self.client.post(reverse("correo:calendario_alternar"), follow=True)
+        self.assertFalse(CuentaGmail.objects.get().calendario_activo)
+        self.assertTrue(any("Falta el permiso" in str(m) for m in r.context["messages"]))
+
+    def test_la_pagina_de_cuenta_explica_el_estado(self):
+        CuentaGmail.objects.update(permisos=" ".join(conf.SCOPES_GMAIL))
+        self.assertContains(self.client.get(reverse("correo:conectar")), "Volver a conectar con Google")
+        CuentaGmail.objects.update(permisos=" ".join(conf.SCOPES), calendario_activo=True)
+        r = self.client.get(reverse("correo:conectar"))
+        self.assertContains(r, "activada")
+        self.assertContains(r, "privados")

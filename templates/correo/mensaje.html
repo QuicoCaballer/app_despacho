@@ -16,6 +16,25 @@
   {% endif %}
 </div>
 
+{% if fechas or eventos %}
+<div class="tarjeta">
+  <h2>Agenda</h2>
+  {% for e in eventos %}
+  <p>Ya en la agenda: <a href="{% url 'agenda:editar' e.pk %}">{{ e.titulo }}</a> · {{ e.fecha|date:"d/m/Y" }}{% if e.hora %} {{ e.hora|time:"H:i" }}{% endif %}</p>
+  {% endfor %}
+  {% if fechas %}
+  <p class="suave">Fechas que aparecen en el correo. Revísalas antes de añadirlas:</p>
+  {% for f in fechas %}
+  <div class="fila-ev">
+    <strong>{{ f.candidato.fecha|date:"D d/m/Y" }}{% if f.candidato.hora %} · {{ f.candidato.hora|time:"H:i" }}{% endif %}</strong>
+    <span class="suave">«{{ f.candidato.fragmento }}»</span>
+    <a class="btn btn-mini" style="margin-left:auto" href="{{ f.url }}">Añadir a la agenda</a>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endif %}
+
 <div class="tarjeta">
   <h2>Contacto</h2>
   {% if vinculos %}

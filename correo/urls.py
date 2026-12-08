@@ -9,6 +9,7 @@ urlpatterns = [
     path("cuenta/", views.conectar, name="conectar"),
     path("cuenta/iniciar/", views.iniciar_oauth, name="iniciar_oauth"),
     path("cuenta/desconectar/", views.desconectar, name="desconectar"),
+    path("cuenta/calendario/", views.calendario_alternar, name="calendario_alternar"),
     path("oauth/callback/", views.oauth_callback, name="oauth_callback"),
     path("redactar/", views.redactar, name="redactar"),
     path("mensaje/<slug:msg_id>/", views.mensaje, name="mensaje"),

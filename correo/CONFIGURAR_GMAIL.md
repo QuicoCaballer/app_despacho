@@ -3,19 +3,22 @@
 Hay que hacerlo una sola vez, con la cuenta de Google del desarrollador (la tuya).
 Los nombres de los menús de Google Cloud cambian de vez en cuando; si alguno no coincide, busca el equivalente.
 
-## 1. Proyecto y API de Gmail
+## 1. Proyecto y APIs
 
 1. Entra en https://console.cloud.google.com y crea un proyecto (por ejemplo, "app-despacho").
-2. En "APIs y servicios" → "Biblioteca", busca **Gmail API** y pulsa **Habilitar**.
+2. En "APIs y servicios" → "Biblioteca", busca y pulsa **Habilitar** en estas dos:
+   - **Gmail API**
+   - **Google Calendar API** (solo si vas a sincronizar la agenda)
 
 ## 2. Pantalla de consentimiento (Google Auth Platform)
 
 1. **Branding:** nombre de la app, correo de asistencia y correo de contacto.
 2. **Audience (Público):** tipo **External** (para cuentas @gmail.com). Déjala en estado **Testing**.
 3. En **Test users**, añade el Gmail de **cada persona** que vaya a conectar el suyo (máximo 100).
-4. **Data access (Acceso a los datos):** añade estos dos permisos:
+4. **Data access (Acceso a los datos):** añade estos permisos:
    - `https://www.googleapis.com/auth/gmail.readonly`
    - `https://www.googleapis.com/auth/gmail.send`
+   - `https://www.googleapis.com/auth/calendar.events` (ver y editar eventos del calendario)
 
 ## 3. Credenciales
 
@@ -58,7 +61,25 @@ Abre la app como **http://127.0.0.1:8000** (no `localhost`): la dirección tiene
 
 Pestaña **Correo** → **Conectar con Google**. Como la app no está verificada, Google mostrará el aviso
 "Google no ha verificado esta aplicación": pulsa **Configuración avanzada** → **Ir a … (no seguro)**.
-Es tu propia app, así que es normal. Acepta **los dos permisos** (si desmarcas alguno, la app rechaza la conexión).
+Es tu propia app, así que es normal. Acepta **todos los permisos**. Los de Gmail son obligatorios (si desmarcas alguno, la app rechaza la conexión). El de calendario es opcional: sin él, el correo funciona igual pero la agenda no se sincroniza.
+
+## Google Calendar
+
+Si alguien ya había conectado Gmail antes de añadir el calendario, tiene que ir a **Correo → Cuenta → Volver a conectar con Google** y aceptar el permiso nuevo. Después, la sincronización queda activada (se puede desactivar en la misma pantalla).
+
+Cómo funciona:
+
+- **Calendario de cada usuario.** Se usa el calendario principal de cada persona, con sus propias credenciales. Los eventos que crees en la agenda se envían ahí; los de tu Google Calendar se traen a la agenda.
+- **Lo importado es privado.** Los eventos que vienen de Google solo los ve su dueño. Para enseñarlo al despacho, se edita el evento y se desmarca "Solo visible para mí". Así tu dentista no aparece en la agenda de todos.
+- **Ventana de fechas.** Se sincroniza de 30 días atrás a 6 meses adelante. Lo que quede fuera de esa ventana no se toca.
+- **Cuándo se sincroniza.** Al guardar o borrar un evento, al abrir la agenda (como mucho cada 10 minutos) y con el botón "Sincronizar ahora".
+- **Si cambia en los dos lados**, gana la modificación más reciente.
+- **Qué no se trae:** eventos de varios días, que cruzan la medianoche, rechazados por ti, cumpleaños y ubicaciones de trabajo.
+- **Eventos periódicos:** cada ocurrencia se trae como evento suelto, pero los cambios que hagas aquí no se envían a Google, y si la borras aquí no se borra allí.
+- **Eventos de otras personas** (organiza otro y tú eres invitado): si Google no permite modificarlos, dejan de enviarse.
+- **Nunca se invita a nadie.** La app no añade asistentes ni envía avisos a los de tus eventos.
+- **Contactos.** Si un asistente de un evento de Google coincide por email con un contacto, el evento se vincula a él.
+- **Desconectar.** Se borran las copias importadas que sigan privadas. Las que hayas compartido o vinculado a un contacto se quedan como eventos normales de la app. Tus eventos en Google no se tocan.
 
 ## Cosas que conviene saber
 

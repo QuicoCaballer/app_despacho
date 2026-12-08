@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block titulo %}Cuenta de Gmail{% endblock %}
+{% block titulo %}Cuenta de Google{% endblock %}
 {% block contenido %}
-<h1>Cuenta de Gmail</h1>
+<h1>Cuenta de Google</h1>
 
 {% if faltan %}
 <div class="tarjeta">
@@ -13,6 +13,7 @@
 
 {% if cuenta %}
 <div class="tarjeta">
+  <h2>Gmail</h2>
   <p>Conectada: <strong>{{ cuenta.email }}</strong> <span class="suave">(desde el {{ cuenta.conectada_en|date:"d/m/Y" }})</span></p>
   <form method="post" action="{% url 'correo:desconectar' %}">
     {% csrf_token %}
@@ -20,14 +21,40 @@
     <button type="submit" class="btn-rojo">Desconectar</button>
   </form>
 </div>
+
+<div class="tarjeta">
+  <h2>Google Calendar</h2>
+  {% if cuenta.tiene_calendario %}
+  <p>Sincronización de la agenda: <strong>{% if cuenta.calendario_activo %}activada{% else %}desactivada{% endif %}</strong></p>
+  <ul class="suave">
+    <li>Los eventos que crees en la agenda se envían a tu calendario principal de Google.</li>
+    <li>Los eventos de tu calendario (de 30 días atrás a 6 meses adelante) se traen aquí como <em>privados</em>: solo los ves tú, hasta que decidas compartirlos con el despacho.</li>
+    <li>No se invita a nadie ni se envían avisos a otros asistentes.</li>
+  </ul>
+  {% if cuenta.calendario_sincronizado_en %}<p class="suave">Última sincronización: {{ cuenta.calendario_sincronizado_en|date:"d/m/Y H:i" }}</p>{% endif %}
+  {% if cuenta.calendario_error %}<p class="vencido">Último error: {{ cuenta.calendario_error }}</p>{% endif %}
+  <form method="post" action="{% url 'correo:calendario_alternar' %}">
+    {% csrf_token %}
+    <button type="submit" {% if cuenta.calendario_activo %}class="btn-gris"{% endif %}>{% if cuenta.calendario_activo %}Desactivar{% else %}Activar{% endif %} sincronización</button>
+    {% if cuenta.calendario_activo %}<a class="btn" href="{% url 'agenda:mes' %}">Ir a la agenda</a>{% endif %}
+  </form>
+  {% else %}
+  <p>Esta conexión no incluye el permiso de Google Calendar. Para sincronizar la agenda, vuelve a conectar y acepta <strong>todos</strong> los permisos.</p>
+  <form method="post" action="{% url 'correo:iniciar_oauth' %}">
+    {% csrf_token %}
+    <button type="submit" {% if faltan %}disabled{% endif %}>Volver a conectar con Google</button>
+  </form>
+  {% endif %}
+</div>
 {% else %}
 <div class="tarjeta">
-  <p>Conecta tu Gmail para leer y enviar correos desde aquí. Google te pedirá permiso para:</p>
+  <p>Conecta tu cuenta de Google para leer y enviar correos y para sincronizar la agenda con Google Calendar. Google te pedirá permiso para:</p>
   <ul>
     <li>Leer tus correos.</li>
     <li>Enviar correos en tu nombre.</li>
+    <li>Ver y editar los eventos de tu calendario.</li>
   </ul>
-  <p class="suave">No se puede borrar ni modificar nada de tu buzón. Puedes retirar el permiso cuando quieras, desde aquí o desde tu cuenta de Google.</p>
+  <p class="suave">No se puede borrar ni modificar nada de tu buzón. El permiso de calendario es opcional: sin él, el correo funciona igual. Puedes retirar los permisos cuando quieras, desde aquí o desde tu cuenta de Google.</p>
   <form method="post" action="{% url 'correo:iniciar_oauth' %}">
     {% csrf_token %}
     <button type="submit" {% if faltan %}disabled{% endif %}>Conectar con Google</button>

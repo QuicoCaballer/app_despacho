@@ -7,5 +7,6 @@ urlpatterns = [
     path("cuentas/", include("django.contrib.auth.urls")),
     path("contactos/", include("contactos.urls")),
     path("correo/", include("correo.urls")),
+    path("agenda/", include("agenda.urls")),
     path("", RedirectView.as_view(pattern_name="contactos:historial_general")),
 ]
